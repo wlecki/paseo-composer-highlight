@@ -28,13 +28,17 @@ const COMPOSER = "textarea[data-composer-input]";
 const MAX_LENGTH = 50_000;
 const MAX_RANGES = 3_000;
 
+// Only colors that theme plugins can set. Paseo's syntax colors come from a separate setting and can clash with the
+// theme. An accent alone can be too faint to read, so it's mixed with the text color.
+const CODE = "color: color-mix(in srgb, var(--colors-accent), var(--colors-foreground));";
+const MARKER = "color: color-mix(in srgb, var(--colors-foreground) 60%, transparent);";
 const BACKGROUND = "background-color: color-mix(in srgb, var(--colors-surface2), var(--colors-foreground) 6%);";
 // The empty animation changes nothing. It makes the browser report each message box that appears on screen.
 const styles = (name: string) => `
 @keyframes ${name} { from {} }
 ${COMPOSER} { animation: ${name} 1ms; }
-${COMPOSER}::highlight(${name}-code) { color: var(--colors-syntax-class); ${BACKGROUND} }
-${COMPOSER}::highlight(${name}-marker) { color: var(--colors-foreground-muted); ${BACKGROUND} }
+${COMPOSER}::highlight(${name}-code) { ${CODE} ${BACKGROUND} }
+${COMPOSER}::highlight(${name}-marker) { ${MARKER} ${BACKGROUND} }
 ${COMPOSER}::highlight(${name}-block) { ${BACKGROUND} }
 `;
 
