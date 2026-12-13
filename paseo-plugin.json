@@ -1,0 +1,11 @@
+{
+  "id": "composer-highlight",
+  "name": "Composer highlight",
+  "description": "Styles inline code and code blocks in the message box while you type.",
+  "media": [
+    "images/composer.png"
+  ],
+  "requirements": {
+    "paseo": ">=0.16.0"
+  }
+}
