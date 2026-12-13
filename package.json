@@ -1,6 +1,6 @@
 {
   "name": "paseo-composer-highlight",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Paseo plugin: styles inline code and code blocks in the message box while you type.",
   "keywords": [
     "paseo",
