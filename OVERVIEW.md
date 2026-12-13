@@ -21,5 +21,6 @@ There's nothing to set up. It works in the desktop app and in browsers based on 
 - Code isn't monospace, because a text box can only have one font.
 - There are no syntax colors inside code blocks.
 - Very long drafts (over 50,000 characters or about 1,000 pieces of code) aren't styled.
+- Text that Paseo fills in for you, like a prompt from history, can now and then stay plain until the next key or click.
 
 The plugin reads the text in the message box only to find code in it. It saves nothing and sends nothing over the network.

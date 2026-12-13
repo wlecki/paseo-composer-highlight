@@ -17,6 +17,7 @@ Works in the desktop app and in Chrome, Edge and other browsers based on Chromiu
 - Code isn't monospace. A text box can only have one font.
 - There are no syntax colors inside code blocks.
 - Very long drafts (over 50,000 characters or about 1,000 pieces of code) aren't styled.
+- Text that Paseo fills in for you, like a prompt from history, can now and then stay plain until the next key or click.
 
 ## Install
 
