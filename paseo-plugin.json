@@ -1,7 +1,7 @@
 {
   "id": "composer-highlight",
   "name": "Composer highlight",
-  "description": "Styles inline code and code blocks in the message box while you type.",
+  "description": "Styles inline code, code blocks and quotes in the message box while you type.",
   "icon": "images/icon.png",
   "media": [
     "images/composer.png"

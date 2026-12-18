@@ -1,10 +1,18 @@
-/** `marker` is the backticks and fence lines, `code` is inline code, `block` is the text between fences. */
-export type Style = "code" | "marker" | "block";
+/**
+ * `marker` is the backticks and fence lines, `code` is inline code, `block` is the text between fences.
+ * `quote-marker` is the `>` at the start of a quote line, `quote` is the rest of that line.
+ */
+export type Style = "code" | "marker" | "block" | "quote" | "quote-marker";
 export type Segment = [style: Style, start: number, end: number];
 
 const FENCE = /^([ \t]*)(`{3,}|~{3,})([^\n]*)$/;
+// Up to 3 spaces, then one or more `>`, also nested like `> >`.
+const QUOTE = /^( {0,3})(>(?:[ \t]?>)*)/;
 
-/** Finds inline code and fenced blocks. A fence with no closing line runs to the end, as in Markdown. */
+/**
+ * Finds inline code, fenced blocks and quote lines. A fence with no closing line runs to the end, as in Markdown.
+ * Inline code in a quote is found too, so its segments overlap the quote.
+ */
 export function findCode(text: string): Segment[] {
   const segments: Segment[] = [];
   const add = (style: Style, start: number, end: number) => void (end > start && segments.push([style, start, end]));
@@ -23,6 +31,11 @@ export function findCode(text: string): Segment[] {
       add("marker", start + indent.length, end);
       open = { fence, body: end + 1 };
     } else {
+      const [prefix, spaces = ""] = QUOTE.exec(line) ?? [];
+      if (prefix) {
+        add("quote-marker", start + spaces.length, start + prefix.length);
+        add("quote", start + prefix.length, end);
+      }
       addInline(line, start, add);
     }
     start = end + 1;

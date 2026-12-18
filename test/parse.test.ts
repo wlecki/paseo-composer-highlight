@@ -58,3 +58,33 @@ test("stays fast on one long line full of code", () => {
   assert.equal(findCode("`a` ".repeat(50_000)).length, 150_000);
   assert.ok(performance.now() - started < 500);
 });
+
+test("finds quote lines", () => {
+  assert.deepEqual(read("> agent said\nmy reply"), ["quote-marker:>", "quote: agent said"]);
+  assert.deepEqual(read("   >no space"), ["quote-marker:>", "quote:no space"]);
+  assert.deepEqual(read(">"), ["quote-marker:>"]);
+});
+
+test("finds nested quotes", () => {
+  assert.deepEqual(read(">> a"), ["quote-marker:>>", "quote: a"]);
+  assert.deepEqual(read("> > b"), ["quote-marker:> >", "quote: b"]);
+});
+
+test("ignores > that doesn't start a quote", () => {
+  assert.deepEqual(read("a > b and ->"), []);
+  assert.deepEqual(read("    > indented 4 spaces"), []);
+});
+
+test("finds inline code in a quote", () => {
+  assert.deepEqual(read("> run `npm test`"), [
+    "quote-marker:>",
+    "quote: run `npm test`",
+    "marker:`",
+    "code:npm test",
+    "marker:`",
+  ]);
+});
+
+test("leaves > in a code block as code", () => {
+  assert.deepEqual(read("```\n> not a quote\n```"), ["marker:```", "block:> not a quote", "marker:```"]);
+});

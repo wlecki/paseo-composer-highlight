@@ -9,7 +9,7 @@ type Input = {
   matches?(selector: string): boolean;
   createValueRange(start: number, end: number): ValueRange;
 };
-type Ranges = { add(range: ValueRange): void; delete(range: ValueRange): void };
+type Ranges = { priority: number; add(range: ValueRange): void; delete(range: ValueRange): void };
 type StyleEl = { textContent: string | null; remove(): void };
 
 declare const document: {
@@ -33,6 +33,8 @@ const MAX_RANGES = 3_000;
 const CODE = "color: color-mix(in srgb, var(--colors-accent), var(--colors-foreground));";
 const MARKER = "color: color-mix(in srgb, var(--colors-foreground) 60%, transparent);";
 const BACKGROUND = "background-color: color-mix(in srgb, var(--colors-surface2), var(--colors-foreground) 6%);";
+// Quotes get muted text and no background, so they don't look like code.
+const QUOTE = "color: color-mix(in srgb, var(--colors-foreground) 72%, transparent);";
 // The empty animation changes nothing. It makes the browser report each message box that appears on screen.
 const styles = (name: string) => `
 @keyframes ${name} { from {} }
@@ -40,6 +42,8 @@ ${COMPOSER} { animation: ${name} 1ms; }
 ${COMPOSER}::highlight(${name}-code) { ${CODE} ${BACKGROUND} }
 ${COMPOSER}::highlight(${name}-marker) { ${MARKER} ${BACKGROUND} }
 ${COMPOSER}::highlight(${name}-block) { ${BACKGROUND} }
+${COMPOSER}::highlight(${name}-quote) { ${QUOTE} }
+${COMPOSER}::highlight(${name}-quote-marker) { ${MARKER} }
 `;
 
 /**
@@ -54,7 +58,15 @@ export function highlightComposer(): () => void {
   // Each connected host runs its own copy of the plugin in the same page. With its own names, a copy can stop
   // without taking the others' highlights away.
   const name = `composer-highlight-${Math.random().toString(36).slice(2)}`;
-  const highlights: Record<Style, Ranges> = { code: new Highlight(), marker: new Highlight(), block: new Highlight() };
+  const highlights: Record<Style, Ranges> = {
+    code: new Highlight(),
+    marker: new Highlight(),
+    block: new Highlight(),
+    quote: new Highlight(),
+    "quote-marker": new Highlight(),
+  };
+  // Code in a quote overlaps the quote. The higher priority keeps the code style on top.
+  highlights.code.priority = highlights.marker.priority = 1;
   for (const [style, ranges] of Object.entries(highlights)) registry.set(`${name}-${style}`, ranges);
   const painted = new Map<Input, { text: string; ranges: Array<[Style, ValueRange]> }>();
 
