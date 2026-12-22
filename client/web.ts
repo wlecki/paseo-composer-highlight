@@ -1,5 +1,5 @@
 import { Platform } from "react-native";
-import { findCode, type Style } from "./parse";
+import { findCode, type Segment, type Style } from "./parse";
 
 // The plugin compiles without lib.dom (it also loads on iOS and Android), so the DOM it uses is declared here.
 type ValueRange = { collapsed: boolean; disconnect(): void };
@@ -27,6 +27,10 @@ const COMPOSER = "textarea[data-composer-input]";
 // Drafts over these limits stay plain. The browser updates every range on each key, so thousands of them slow typing.
 const MAX_LENGTH = 50_000;
 const MAX_RANGES = 3_000;
+// Each line of a textarea is its own node, and on each key the browser finds every range by walking the lines before
+// it. This caps the lines walked for both ends of all ranges together. 6 million costs about 20 ms per key, as much
+// as a 50,000-character draft with code all over it.
+const MAX_WALK = 6_000_000;
 
 // Only colors that theme plugins can set. Paseo's syntax colors come from a separate setting and can clash with the
 // theme. An accent alone can be too faint to read, so it's mixed with the text color.
@@ -51,9 +55,10 @@ ${COMPOSER}::highlight(${name}-quote-marker) { ${MARKER} }
  * Does nothing where the browser can't highlight inside a textarea. Returns cleanup.
  */
 export function highlightComposer(): () => void {
-  if (Platform.OS !== "web" || typeof HTMLTextAreaElement === "undefined") return () => {};
+  if (Platform.OS !== "web" || typeof HTMLTextAreaElement === "undefined" || typeof CSS === "undefined") return () => {};
   const registry = CSS.highlights;
-  if (!registry || !("createValueRange" in HTMLTextAreaElement.prototype)) return () => {};
+  const textarea = HTMLTextAreaElement.prototype as { createValueRange?: unknown };
+  if (!registry || typeof Highlight !== "function" || typeof textarea.createValueRange !== "function") return () => {};
 
   // Each connected host runs its own copy of the plugin in the same page. With its own names, a copy can stop
   // without taking the others' highlights away.
@@ -80,26 +85,36 @@ export function highlightComposer(): () => void {
   const paint = (input: Input) => {
     const text = input.value;
     const last = painted.get(input);
-    // Replacing the whole text collapses the ranges, even when the new text is the same.
+    // Same text, but the ranges collapsed: the box moved in the page, or its text was swapped and swapped back.
     if (last?.text === text && !last.ranges[0]?.[1].collapsed) return;
     clear(input);
     const segments = text.length > MAX_LENGTH ? [] : findCode(text);
-    const ranges = (segments.length > MAX_RANGES ? [] : segments).map(([style, start, end]): [Style, ValueRange] => {
-      const range = input.createValueRange(start, end);
-      highlights[style].add(range);
-      return [style, range];
-    });
+    const fits = segments.length <= MAX_RANGES && walked(text, segments) <= MAX_WALK;
+    // Saved before the ranges are made, so cleanup finds them even if the browser throws halfway.
+    const ranges: Array<[Style, ValueRange]> = [];
     painted.set(input, { text, ranges });
+    for (const [style, start, end] of fits ? segments : []) {
+      const range = input.createValueRange(start, end);
+      ranges.push([style, range]);
+      highlights[style].add(range);
+    }
   };
   const onEvent = ({ target }: { target: unknown }) => {
+    // A box can leave the page or get new text with no event of its own, so every event checks all known boxes.
+    // The list is copied first, because painting changes it.
+    const boxes = new Set(painted.keys());
     const input = target as Input;
-    if (!input.matches?.(COMPOSER)) return;
-    for (const known of painted.keys()) if (!known.isConnected) clear(known);
-    paint(input);
+    if (input.matches?.(COMPOSER)) boxes.add(input);
+    for (const box of boxes) {
+      // A box that lost the marker isn't a message box anymore.
+      if (box.isConnected && box.matches?.(COMPOSER)) paint(box);
+      else clear(box);
+    }
   };
 
-  // Paseo also sets the text from code (send, history, drafts). That fires selectionchange, not input. If the caret
-  // ends up at the same offset nothing fires, and the new text stays plain until the next key or click.
+  // Paseo also sets the text from code (send, history, drafts). That fires selectionchange, not input, and only when the
+  // caret moves. Setting the text puts the caret at the end, so nothing fires when the box is focused and gets cleared,
+  // or isn't focused and the new text ends where the caret was. Then the next event from anywhere repaints the box.
   const events = ["input", "selectionchange", "animationstart"];
   for (const type of events) document.addEventListener(type, onEvent, true);
   const style = document.createElement("style");
@@ -111,4 +126,21 @@ export function highlightComposer(): () => void {
     for (const style of Object.keys(highlights)) registry.delete(`${name}-${style}`);
     style.remove();
   };
+}
+
+/** How many line breaks the browser walks past to find all the ranges, counting both ends of each. */
+function walked(text: string, segments: Segment[]): number {
+  const breaks: number[] = [];
+  for (let at = text.indexOf("\n"); at !== -1; at = text.indexOf("\n", at + 1)) breaks.push(at);
+  const before = (offset: number) => {
+    let low = 0;
+    let high = breaks.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (breaks[middle]! < offset) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  return segments.reduce((sum, [, start, end]) => sum + before(start) + before(end), 0);
 }

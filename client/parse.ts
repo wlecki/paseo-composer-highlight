@@ -47,6 +47,9 @@ export function findCode(text: string): Segment[] {
 /** Inline code starts and ends with the same number of backticks. It's matched within one line only. */
 function addInline(line: string, offset: number, add: (style: Style, start: number, end: number) => void) {
   const runs = [...line.matchAll(/`+/g)].map((match) => ({ at: match.index, size: match[0].length }));
+  // Where the last run of each size is. Without it, every opener with no closer scans the rest of the line.
+  const last = new Map<number, number>();
+  runs.forEach((run, i) => last.set(run.size, i));
   for (let i = 0; i < runs.length; i++) {
     let { at, size } = runs[i]!;
     let slashes = 0;
@@ -56,10 +59,9 @@ function addInline(line: string, offset: number, add: (style: Style, start: numb
       at++;
       size--;
     }
-    if (!size) continue;
+    if (!size || (last.get(size) ?? 0) <= i) continue;
     let close = i + 1;
-    while (close < runs.length && runs[close]!.size !== size) close++;
-    if (close === runs.length) continue;
+    while (runs[close]!.size !== size) close++;
     const end = runs[close]!.at;
     add("marker", offset + at, offset + at + size);
     add("code", offset + at + size, offset + end);

@@ -59,6 +59,14 @@ test("stays fast on one long line full of code", () => {
   assert.ok(performance.now() - started < 500);
 });
 
+test("stays fast on one long line of backticks that never close", () => {
+  // An escaped backtick leaves an opener of 1, and every other run here is 2 long.
+  const text = "\\`` ".repeat(100_000);
+  const started = performance.now();
+  assert.deepEqual(findCode(text), []);
+  assert.ok(performance.now() - started < 500);
+});
+
 test("finds quote lines", () => {
   assert.deepEqual(read("> agent said\nmy reply"), ["quote-marker:>", "quote: agent said"]);
   assert.deepEqual(read("   >no space"), ["quote-marker:>", "quote:no space"]);

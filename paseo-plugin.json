@@ -4,7 +4,9 @@
   "description": "Styles inline code, code blocks and quotes in the message box while you type.",
   "icon": "images/icon.png",
   "media": [
-    "images/composer.png"
+    "images/listing-cover.png",
+    "images/listing-compare.png",
+    "images/listing-themes.png"
   ],
   "requirements": {
     "paseo": ">=0.16.0"
