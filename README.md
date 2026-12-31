@@ -11,15 +11,15 @@ A [Paseo](https://paseo.sh) plugin. Code and quotes in the message box get their
 
 Only the look changes. The agent gets exactly what you typed. Colors come from your Paseo theme.
 
-Works in the desktop app and in Chrome, Edge and other browsers based on Chromium 152 or newer. In the iOS and Android apps and in other browsers, the message box looks as usual. Needs Paseo 0.16 or newer.
+In Paseo 0.23, highlighting works in the Tiptap editor on desktop and in browsers that support CSS highlights. The older editor in Paseo 0.16 to 0.22 needs Chromium 152 or newer. The iOS and Android apps keep their usual styling.
 
 ## Limits
 
-- Code isn't monospace. A text box can only have one font.
+- Code keeps the font of the message box.
 - There are no syntax colors inside code blocks.
 - Only lines that start with `>` are styled as quotes. A quote can't hold a code block.
 - Very long drafts aren't styled: over 50,000 characters, about 1,000 pieces of code, or a lot of code below thousands of lines. More styling would slow down typing.
-- Text that Paseo or another plugin puts in the box while you're not typing in it can stay plain until you next type or select something.
+- Before Paseo 0.23, a restored draft can stay plain until you type or select something.
 - Paseo has no plugin API for styling the message box, so the plugin finds it by an internal marker. If a Paseo update changes that marker, code looks plain until the plugin is updated.
 
 ## Install

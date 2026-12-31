@@ -1,6 +1,6 @@
 {
   "name": "paseo-composer-highlight",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Paseo plugin: styles inline code, code blocks and quotes in the message box while you type.",
   "keywords": [
     "paseo",
@@ -17,6 +17,7 @@
     "paseo-plugin.json",
     "OVERVIEW.md",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "images/",
     "index.client.ts",
